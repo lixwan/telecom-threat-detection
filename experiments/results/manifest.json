@@ -1,0 +1,138 @@
+{
+  "adapt.csv": {
+    "sha256": "51eea88a14c7cb74510c2b5771d91dc36b132a0e84869c30dbd7b6759df28422",
+    "plot": false
+  },
+  "baseline.csv": {
+    "sha256": "7381f435b8c41a38a38df49559a27d877b2b6f7f4a518c3528597e9b7096b052",
+    "plot": false
+  },
+  "batch-means.csv": {
+    "sha256": "5354cc060f1f80ffb258b6b013f6b46e44154b5166bd0a8f082e7f53790fccc6",
+    "plot": false
+  },
+  "calibration.csv": {
+    "sha256": "2e5a5601bc9468af6fcee879d9dbaf7b208518861071fb2a88293a4af317c9c7",
+    "plot": false
+  },
+  "capacity.csv": {
+    "sha256": "d54b24183966a480740283d0cae14a26bb67cce544a2e477088ff779b7212fc4",
+    "plot": false
+  },
+  "challenge-means.csv": {
+    "sha256": "7ca1f673b719af86e534ab6b5abd33adf9e63cd85425f62d53959b5af7a92795",
+    "plot": false
+  },
+  "chosen.csv": {
+    "sha256": "ab653fbf823a93c7447bdaf44bd15b581e5290ed9bb35f16136a0cdb0a749eb8",
+    "plot": false
+  },
+  "clean.csv": {
+    "sha256": "71d4c6c43636947107d4409a296467020a085541429bef70d76d4c5bb196b603",
+    "plot": false
+  },
+  "conflicts.csv": {
+    "sha256": "9a3cca5cc88abc8deb880425265bdd261e299b0e9199ada4a2935c5bcb2ae857",
+    "plot": false
+  },
+  "curves.csv": {
+    "sha256": "9bd4216f0bd5840f6ad8780e8d33cab172a7bc8a17b7057ec36da0f80eb08fd7",
+    "plot": true
+  },
+  "days.csv": {
+    "sha256": "8c6b315c5cf1cc6642a0a82e63b0d572a8ecefe8bfcebf95571ae72b98bdb0af",
+    "plot": false
+  },
+  "errors.csv": {
+    "sha256": "cf8a98230de72038f6da070f0455587fb51ffc7872a2fefd96e9979f5dde16be",
+    "plot": true
+  },
+  "extended.csv": {
+    "sha256": "1f425946b2c3e1b99b3f4deb56e39e0f15b4b9f1a4e32ca71976605b070e2c77",
+    "plot": true
+  },
+  "features.csv": {
+    "sha256": "c26e529b627aee61a21f487978d769b647bb1f7576c909e55300fe8591f6f889",
+    "plot": false
+  },
+  "importance.csv": {
+    "sha256": "2c1f53f6f118bd6aedab1dcca5805d1c1b29fe71214df2262e08d5cde3df39cd",
+    "plot": true
+  },
+  "matched.csv": {
+    "sha256": "9f02d487a6385d397b2a01a7ab83c425e81982173518c893b043e8af77b5f7d9",
+    "plot": true
+  },
+  "metrics.csv": {
+    "sha256": "c8a48abfe98826401ff9d715bf0ee82f672a42cbe15a7c65caaef0dc8e83fe62",
+    "plot": true
+  },
+  "midnight.csv": {
+    "sha256": "df2b635011c5803faea4bec590f861b6b34e29b375067e9f1ce74733a27c86f9",
+    "plot": false
+  },
+  "noise.csv": {
+    "sha256": "d441c9f420053788c0fd6a7e8d7b4db3f85f38143a41df8344931fcaec7b8f6d",
+    "plot": false
+  },
+  "paper.csv": {
+    "sha256": "22228792a30782e9eba88470dc6461721469cd46016ec5a3588752979db2a79e",
+    "plot": false
+  },
+  "period.csv": {
+    "sha256": "731bdc1af88271bd740c2899190139232b5d43b08981a7ca1b604dceee9be10d",
+    "plot": true
+  },
+  "public-new.csv": {
+    "sha256": "d61ed6fff1726032496ebdb78f790a4e5d884571cbbeb859dbfa0b88beaddf04",
+    "plot": false
+  },
+  "public.csv": {
+    "sha256": "14d57da07af810255fe2a05fa66a59bc598b25029b6dc0b9a638d88b1de8b217",
+    "plot": false
+  },
+  "queue_runs.csv": {
+    "sha256": "f7cb4a3ee959ca23c03ae2279af9b08f8480040e1f75b77314d1d64879741986",
+    "plot": true
+  },
+  "queues.csv": {
+    "sha256": "26c4595dacc37be7dc437c9b2732309a7e53d8929a37acc2355b4239a7b951e9",
+    "plot": true
+  },
+  "review_windows.csv": {
+    "sha256": "19d4c5d25813a36dd73e30a3e57b7ef1e9821c38a6f247ca32cc57a4de772260",
+    "plot": false
+  },
+  "scenario.csv": {
+    "sha256": "8970e1d4eaff8c6bc050a61f7d7f13b8ebe665cb079d7188fced047be0c1e215",
+    "plot": true
+  },
+  "selection.csv": {
+    "sha256": "9ba6390e8801ce94a9131c36b4e002be6231610054987cd53f466f5e1d34222a",
+    "plot": true
+  },
+  "thresholds.csv": {
+    "sha256": "67c46e5f5f5f2b691ce587938a02a89c0d19c781eea2d5bf1275c47db69001bb",
+    "plot": false
+  },
+  "trials.csv": {
+    "sha256": "075f13114f0030cb72643944ee28fe0787dc54329494f2f65e0a93da095f877c",
+    "plot": false
+  },
+  "type_control.csv": {
+    "sha256": "9536f300ade2dcc1f12165df541280f373baadf053bf03fb3020882b4b23bdc5",
+    "plot": true
+  },
+  "validation_choices.csv": {
+    "sha256": "8915cef0b8c1845128fd53bd1255000c4c1ff22fafa056d60052b43666c4e141",
+    "plot": false
+  },
+  "visibility.csv": {
+    "sha256": "89cd8a39bbebaa4a12894e9f542693d4377f583c4741b7f0cb6198ba145d00a5",
+    "plot": true
+  },
+  "windows.csv": {
+    "sha256": "aac9535e24daff7d5c2cecc59be6253330cc585dcc1ab2500e4650c4b48697e0",
+    "plot": true
+  }
+}

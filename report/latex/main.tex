@@ -1,0 +1,52 @@
+% !TEX program = xelatex
+\documentclass[UTF8,a4paper,zihao=-4,linespread=1.35,fontset=fandol]{ctexart}
+\usepackage{midreport}
+\usepackage{needspace}
+\xeCJKsetup{CheckSingle=true,CJKglue={\hskip 0pt plus .12em minus .06em}}
+\usepackage{adjustbox}
+\input{palette.tex}
+\input{cover.tex}
+\hypersetup{pdftitle={基于特征化网络流量和机器学习的电信网络威胁检测},
+  linkcolor=ink,citecolor=deep,bookmarksopen=true,bookmarksopenlevel=1}
+\setlength{\parindent}{2\ccwd}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\raggedbottom
+\uchyph=0
+\setlist{leftmargin=2em,labelsep=0.6em}
+\setlist[itemize]{label=\textbullet,leftmargin=1.5em,labelsep=.5em}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\captionsetup{hypcap=false,font={small},skip=5pt,labelfont=bf}
+\captionsetup[table]{position=top}
+\captionsetup[figure]{position=bottom}
+\newcommand{\plotfile}[1]{\resizebox{\linewidth}{!}{\rmfamily\input{figures/#1.tex}}}
+\newenvironment{displayblock}{\par\addvspace{7pt}\noindent\begin{minipage}{\linewidth}\centering\linespread{1.1}\selectfont}{\end{minipage}\par\addvspace{7pt}}
+\newcommand{\tabnote}[1]{\par\vspace{4pt}{\raggedright\fontsize{9.4}{13.8}\selectfont #1\par}}
+\newcommand{\thcell}[1]{{\bfseries #1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\renewcommand{\bibsection}{\section*{参考文献}\addcontentsline{toc}{section}{参考文献}}
+\setlength{\bibsep}{3pt}
+\renewcommand{\bibfont}{\linespread{1.20}\small\raggedright}
+\newcommand{\startappendices}{%
+  \appendix\linespread{1.24}\selectfont
+  \ctexset{section={name={附录\space,},number=\Alph{section}}}
+  \renewcommand{\thetable}{\Alph{section}\arabic{table}}%
+  \renewcommand{\theHtable}{app.\Alph{section}.\arabic{table}}%
+}
+\begin{document}
+\pagenumbering{gobble}
+\maketitle
+\clearpage
+\pagenumbering{Roman}
+\begingroup
+\linespread{1.00}\selectfont
+\tableofcontents
+\endgroup
+\clearpage
+\pagenumbering{arabic}
+\setlength{\parfillskip}{0pt plus .65\linewidth}
+\input{content.tex}
+\end{document}

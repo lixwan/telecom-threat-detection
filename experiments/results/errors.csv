@@ -1,0 +1,4 @@
+seed,method,cohort,attack,nonattack,tp,fn,fp,fp_share,fpr,nonattack_groups,distinct_dates
+5071,random_forest,largest_new_name,0,1214,0,0,530,0.8922558922558923,0.43657331136738053,1211,2
+5072,random_forest,largest_new_name,0,1214,0,0,893,0.9253886010362694,0.7355848434925865,1211,2
+5073,random_forest,largest_new_name,0,1214,0,0,786,0.9203747072599532,0.6474464579901154,1211,2

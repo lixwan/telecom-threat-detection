@@ -1,0 +1,320 @@
+% !TEX encoding = UTF-8 Unicode
+%-----------------------------------------------------------------------------
+% midreport.sty —— 期中研究报告模板（基于 ctex）
+%
+% 用法：\documentclass[UTF8,a4paper,zihao=-4]{ctexart}
+%       \usepackage{midreport}
+% 编译：xelatex -> bibtex -> xelatex -> xelatex
+%
+% 版本：v1.0 (2026-05)
+%-----------------------------------------------------------------------------
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{midreport}[2026/05/01 v1.0 A simple midterm report template]
+
+%-----------------------------------------------------------------------------
+% 编译方式检查：必须使用 XeLaTeX
+%-----------------------------------------------------------------------------
+\RequirePackage{iftex}
+\RequireXeTeX
+
+%-----------------------------------------------------------------------------
+% 常用宏包
+%-----------------------------------------------------------------------------
+\RequirePackage[a4paper,left=3cm,right=3cm,top=2.8cm,bottom=2.6cm,
+                headheight=17pt,headsep=18pt,footskip=22pt]{geometry}
+\RequirePackage{graphicx}
+\graphicspath{{figures/}{./}}
+\RequirePackage{booktabs}
+\RequirePackage{multirow}
+\RequirePackage{array}
+\RequirePackage{amsmath}
+\RequirePackage{amssymb}
+\RequirePackage{amsthm}
+\RequirePackage{bm}
+\RequirePackage{xcolor}
+\RequirePackage{enumitem}
+\RequirePackage{caption}
+\RequirePackage{subcaption}
+\RequirePackage{titletoc}
+\RequirePackage{algorithm}
+\RequirePackage[noend]{algpseudocode}
+\RequirePackage{listings}
+\RequirePackage{fancyhdr}
+\RequirePackage[numbers,sort&compress]{natbib}
+\RequirePackage{gbt7714}
+\RequirePackage{keyval}
+
+%-----------------------------------------------------------------------------
+\input{fonts.tex}
+% 段落、列表与浮动体
+%-----------------------------------------------------------------------------
+\setlength{\parindent}{2em}
+\renewcommand{\arraystretch}{1.2}
+\setlist{itemsep=2pt,topsep=4pt,parsep=0pt,partopsep=0pt}
+\setlength{\emergencystretch}{2em}
+\captionsetup{labelsep=quad,font=small}
+
+%-----------------------------------------------------------------------------
+% 封面信息接口
+%
+%   \midreportsetup{
+%     serialnum   = {xxx},
+%     level       = {xxx},
+%     course      = {计算机网络},
+%     title       = {报告题目},
+%     authors     = {姓名1/学号1; 姓名2/学号2; 姓名3/学号3},
+%     affiliation = {浙江大学人工智能学院},
+%     year        = {2026},
+%     month       = {5},
+%   }
+%-----------------------------------------------------------------------------
+\makeatletter
+
+% 默认值
+\def\midreport@serialnum{000-0-0000000}
+\def\midreport@level{xxx}
+\def\midreport@course{}
+\def\midreport@title{报告题目}
+\def\midreport@affiliation{}
+\def\midreport@year{\the\year}
+\def\midreport@month{1}
+
+% 判断宏参数是否为空：#1 为空时输出 #2，否则输出 #3
+\newcommand*\midreport@ifempty[3]{%
+  \if\relax\detokenize{#1}\relax #2\else #3\fi}
+
+%-----------------------------------------------------------------------------
+% 作者列表（用 expl3 解析 "姓名/学号; 姓名/学号" 形式）
+%-----------------------------------------------------------------------------
+\ExplSyntaxOn
+\seq_new:N \g__midreport_authors_seq
+\NewDocumentCommand \midreport@setauthors { m }
+  { \seq_gset_split:Nnn \g__midreport_authors_seq { ; } {#1} }
+\NewDocumentCommand \midreport@printauthors { }
+  {
+    \seq_map_inline:Nn \g__midreport_authors_seq
+      {
+        \seq_set_split:Nnn \l_tmpa_seq { / } {##1}
+        \seq_pop_left:NN \l_tmpa_seq \l_tmpa_tl
+        \seq_if_empty:NTF \l_tmpa_seq
+          { \tl_clear:N \l_tmpb_tl }
+          { \seq_pop_left:NN \l_tmpa_seq \l_tmpb_tl }
+        \makebox[0.42\textwidth][s]
+          {
+            \tl_use:N \l_tmpa_tl \hfill
+            \tl_if_empty:NF \l_tmpb_tl { （\tl_use:N \l_tmpb_tl） }
+          }
+        \par\vspace{0.6em}
+      }
+  }
+\ExplSyntaxOff
+
+\define@key{midreport}{serialnum}{\def\midreport@serialnum{#1}}
+\define@key{midreport}{level}{\def\midreport@level{#1}}
+\define@key{midreport}{course}{\def\midreport@course{#1}}
+\define@key{midreport}{title}{\def\midreport@title{#1}}
+\define@key{midreport}{authors}{\midreport@setauthors{#1}}
+\define@key{midreport}{affiliation}{\def\midreport@affiliation{#1}}
+\define@key{midreport}{year}{\def\midreport@year{#1}}
+\define@key{midreport}{month}{\def\midreport@month{#1}}
+
+\newcommand*\midreportsetup[1]{\setkeys{midreport}{#1}}
+
+%-----------------------------------------------------------------------------
+% 封面
+%-----------------------------------------------------------------------------
+\renewcommand*\maketitle{%
+  \begin{titlepage}
+    \thispagestyle{empty}%
+    \noindent{\zihao{4}\kaishu 编号：\midreport@serialnum\hfill
+      级别：\midreport@level\par}
+    \vspace*{6em}
+    \begin{center}
+      \linespread{1.25}\selectfont
+      {\zihao{2}\heiti
+        \midreport@ifempty{\midreport@course}{}{\midreport@course}课程研究报告\par}
+      \vspace{0.8em}
+      {\zihao{2}\kaishu \parbox{15.6\ccwd}{\centering\midreport@title}\par}
+      \vspace{1em}
+      {\zihao{3}\kaishu （\midreport@year 年 \midreport@month 月）\par}
+      \vspace{6em}
+      {\zihao{3}\kaishu \midreport@printauthors}
+    \end{center}
+    \vfill
+    \begin{center}{\zihao{3}\kaishu \midreport@affiliation}\end{center}
+    \vspace*{1em}
+  \end{titlepage}%
+  \hypersetup{pdftitle={\midreport@title}}%
+}
+
+%-----------------------------------------------------------------------------
+% 页眉页脚
+%-----------------------------------------------------------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[C]{\zihao{5}\kaishu
+  \midreport@ifempty{\midreport@course}{}{\midreport@course}课程研究报告}
+\fancyfoot[C]{\zihao{5}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\zihao{5}\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+}
+
+%-----------------------------------------------------------------------------
+% 章节标题格式（ctexset，无需 titlesec）
+%-----------------------------------------------------------------------------
+\ctexset{
+  section = {
+    format     = \heiti\zihao{3}\raggedright,
+    aftername  = \quad,
+    beforeskip = 1.2ex plus .3ex,
+    afterskip  = 0.9ex plus .2ex,
+  },
+  subsection = {
+    format     = \heiti\zihao{4}\raggedright,
+    aftername  = \quad,
+    beforeskip = 1ex plus .2ex,
+    afterskip  = 0.7ex plus .1ex,
+  },
+  subsubsection = {
+    format     = \heiti\zihao{-4}\raggedright,
+    aftername  = \quad,
+    beforeskip = 0.8ex plus .2ex,
+    afterskip  = 0.6ex plus .1ex,
+  },
+}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+%-----------------------------------------------------------------------------
+% 目录：居中标题 + 点线引导
+%-----------------------------------------------------------------------------
+\renewcommand{\contentsname}{目\hspace{1em}录}
+\titlecontents{section}[3.5em]
+  {\heiti\zihao{-4}}
+  {\contentslabel{3.5em}}
+  {\hspace*{-3.5em}}
+  {\titlerule*[0.65pc]{.}\contentspage}
+\titlecontents{subsection}[5.6em]
+  {\songti\zihao{-4}}
+  {\contentslabel{2.2em}}
+  {\hspace*{2.2em}}
+  {\titlerule*[0.65pc]{.}\contentspage}
+\renewcommand{\tableofcontents}{%
+  \begin{center}
+    {\heiti\zihao{3}\contentsname}
+  \end{center}
+  \vspace{1em}
+  \@starttoc{toc}%
+}
+
+%-----------------------------------------------------------------------------
+% 摘要与关键词
+%-----------------------------------------------------------------------------
+\def\midreport@keywords{}
+\newcommand*\keywords[1]{\def\midreport@keywords{#1}}
+
+\renewenvironment{abstract}{%
+  \phantomsection
+  \begin{center}
+    {\heiti\zihao{3}摘\quad 要}
+  \end{center}
+  \vspace{0.6em}
+  \begingroup
+  \zihao{-4}%
+  \setlength{\parindent}{2em}%
+}{%
+  \par\vspace{0.8em}%
+  \ifx\midreport@keywords\@empty\else
+    \noindent{\heiti 关键词：}\midreport@keywords
+  \fi
+  \par
+  \endgroup
+}
+
+%-----------------------------------------------------------------------------
+% 定理类环境（按章节编号：定理 2.1）
+%-----------------------------------------------------------------------------
+\theoremstyle{definition}
+\newtheorem{definition}{\heiti 定义}[section]
+\newtheorem{theorem}{\heiti 定理}[section]
+\newtheorem{lemma}[theorem]{\heiti 引理}
+\newtheorem{corollary}[theorem]{\heiti 推论}
+\newtheorem{proposition}[theorem]{\heiti 命题}
+\newtheorem{example}{\heiti 例}[section]
+\newtheorem{remark}{\heiti 注}[section]
+\renewcommand{\proofname}{证明}
+% 证明环境：黑体“证明：”开头，避免 amsthm 默认的西文斜体与句点
+\renewenvironment{proof}[1][\proofname]{%
+  \par
+  \pushQED{\qed}%
+  \normalfont
+  \topsep6\p@\@plus6\p@\relax
+  \trivlist
+  \item[\hskip\labelsep{\heiti #1：}]\ignorespaces
+}{%
+  \popQED
+  \endtrivlist
+  \@endpefalse
+}
+
+%-----------------------------------------------------------------------------
+% 算法环境：中文关键字
+%-----------------------------------------------------------------------------
+\floatname{algorithm}{算法}
+\renewcommand{\lstlistingname}{代码}
+\renewcommand{\algorithmicrequire}{\textbf{输入：}}
+\renewcommand{\algorithmicensure}{\textbf{输出：}}
+\renewcommand{\algorithmicif}{\textbf{如果}}
+\renewcommand{\algorithmicthen}{\textbf{则}}
+\renewcommand{\algorithmicelse}{\textbf{否则}}
+\renewcommand{\algorithmicend}{\textbf{结束}}
+\renewcommand{\algorithmicfor}{\textbf{对于}}
+\renewcommand{\algorithmicforall}{\textbf{对于所有}}
+\renewcommand{\algorithmicdo}{\textbf{执行}}
+\renewcommand{\algorithmicwhile}{\textbf{当}}
+\renewcommand{\algorithmicrepeat}{\textbf{重复}}
+\renewcommand{\algorithmicuntil}{\textbf{直到}}
+\renewcommand{\algorithmicreturn}{\textbf{返回}}
+\renewcommand{\algorithmicprocedure}{\textbf{过程}}
+\renewcommand{\alglinenumber}[1]{\footnotesize #1}
+\renewcommand{\algorithmiccomment}[1]{\hfill\(\triangleright\)~#1}
+
+%-----------------------------------------------------------------------------
+% 代码清单：默认样式
+%-----------------------------------------------------------------------------
+\lstset{
+  basicstyle       = \ttfamily\small,
+  keywordstyle     = \color{blue!60!black}\bfseries,
+  commentstyle     = \color{green!45!black},
+  stringstyle      = \color{red!55!black},
+  numbers          = left,
+  numberstyle      = \tiny\color{gray},
+  numbersep        = 8pt,
+  frame            = single,
+  rulecolor        = \color{gray!60},
+  breaklines       = true,
+  showstringspaces = false,
+  tabsize          = 4,
+  columns          = fullflexible,
+  keepspaces       = true,
+  xleftmargin      = 1.5em,
+}
+
+%-----------------------------------------------------------------------------
+% 超链接（最后加载）
+%-----------------------------------------------------------------------------
+\RequirePackage{hyperref}
+\hypersetup{
+  colorlinks = true,
+  linkcolor  = blue!55!black,
+  citecolor  = green!45!black,
+  urlcolor   = magenta!60!black,
+  bookmarksnumbered = true,
+}
+
+\makeatother
+
+\endinput

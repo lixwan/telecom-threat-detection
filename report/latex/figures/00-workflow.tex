@@ -1,0 +1,36 @@
+% Data dependencies and the three evaluation branches share a single reading axis.
+\begin{tikzpicture}[x=1bp,y=-1bp,outer sep=0pt,inner sep=0pt,
+    font=\fontsize{9.1}{11}\selectfont,text=ink,
+    box/.style={draw=slate,line width=.5bp,minimum height=21bp,minimum width=112bp},
+    flow/.style={draw=ink,line width=.55bp,-{Latex[length=4bp,width=3.3bp]}},
+    joint/.style={line width=.5bp,draw=slate}]
+  \path[use as bounding box] (0,0) rectangle (424,224);
+  \node[box] at (64,13) {原始电信告警};
+  \node[box] at (212,13) {标签筛选与去重};
+  \node[box] at (360,13) {连通组防泄漏划分};
+  \draw[flow] (120,13) -- (156,13);
+  \draw[flow] (268,13) -- (304,13);
+  \draw[flow] (360,23.5) -- (360,36);
+  \draw[joint] (8,36) rectangle (416,83);
+  \draw[joint] (91,36) -- (91,83);
+  \draw[joint] (8,59.5) -- (416,59.5);
+  \node[font=\sffamily\fontsize{9.1}{11}\selectfont] at (49,48) {三层特征};
+  \node[font=\sffamily\fontsize{9.1}{11}\selectfont] at (49,71) {七类模型};
+  \node at (254,48) {基础通信\quad$\longrightarrow$\quad HTTP 结构\quad$\longrightarrow$\quad 文本联合};
+  \node at (254,71) {LR、DT、RF、RBF-SVM、GBDT、MLP、分段线性集成网络};
+  \draw[joint] (212,83) -- (212,93) (64,93) -- (360,93);
+  \foreach \x/\s/\t in {64/同日评估/按连通组留出,212/相邻日评估/来源日训练、次日测试,360/跨采集期评估/四月训练、五月测试}{
+    \draw[flow] (\x,93) -- (\x,103);
+    \draw[joint] (\x-56,103) rectangle (\x+56,134);
+    \node[font=\sffamily\fontsize{9.1}{11}\selectfont] at (\x,112) {\s};
+    \node[font=\fontsize{8.4}{10}\selectfont] at (\x,125) {\t};
+    \draw[joint] (\x,134) -- (\x,144);
+  }
+  \draw[joint] (64,144) -- (360,144);
+  \draw[flow] (212,144) -- (212,154);
+  \node[box,minimum width=408bp] at (212,164.5)
+    {\textsf{结果分析与局限性}\qquad 特征重要性与模型性能差异、跨期性能下降原因、静态分类的优点与局限};
+  \draw[flow] (212,175) -- (212,193);
+  \node[box,minimum width=408bp,minimum height=26bp,fill=pale] at (212,206)
+    {\textsf{有限人工反馈排序}\qquad 服务分层查询\enspace$\longrightarrow$\enspace 条件更新\enspace$\longrightarrow$\enspace 历史队列保护};
+\end{tikzpicture}
