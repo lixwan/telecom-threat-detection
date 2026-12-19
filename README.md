@@ -1,60 +1,73 @@
 # 基于特征化网络流量和机器学习的电信网络威胁检测
 
-[阅读报告](report/report.pdf) · [编辑正文](report/report.md) · [科研配图](report/figures.pdf) · [课程要求](references/) · [展示与口播工作区](presentation/)
+设备显示“攻击成功”，就一定发生了攻击吗？
 
-一条网络告警产生后，能否用通信行为和 HTTP 内容判断它是否属于攻击？在另一天的数据上，模型还可靠吗？我们用两次采集的电信网络告警比较特征与分类器，再考察有限人工复核能带来多少帮助。
+在这次计算机网络课程项目的数据里，有 3,364 条告警被设备标为“攻击成功”。对照人工研判记录，我们发现这 3,364 条告警全部被判为非攻击。
 
-## 第一次接手
+正常的业务请求也可能触发检测规则。面对一条告警，分析人员还得回头看双方究竟传了什么、服务器怎样回应。**能不能让模型从这些通信记录里找出真正值得警惕的告警，减少分析人员花在误报上的时间？**
 
-先读摘要和第 7 章，再顺着下图读第 2–5 章。第 6 章讨论固定复核名额下的排序。附录 A 可查具体模型的指标和开销，附录 B 解释前沿研究方法如何适配课程任务，附录 C 提供补充实验。
+## 一条告警里，哪些信息有用？
 
-![研究流程](report/figures/00-workflow.png)
+课程提供的两批告警数据分别采集于四月和五月。清洗后，我们得到了 57,932 条有明确人工结论的告警，其中只有 990 条是攻击。即使把每条告警都判成非攻击，准确率也超过 98%，却会漏掉所有攻击。因此，我们尤其关心模型能找回多少攻击，以及它报出来的告警中有多少会让人白忙一场。
 
-使用 Agent 的同学可以在仓库根目录打开项目，复制自己对应的一句话。
+我们用人工结论告诉模型哪些告警是攻击。至于判断依据，我们去掉了设备给出的攻击结果、触发规则等字段，只留下通信本身的信息。以两条发往同一端口、长度相近的 HTTP 请求为例，单看端口和长度很难分辨它们。展开正文后，一条可能只有几行普通文本，另一条却包含大量转义字符。
 
-> 我负责 PPT 和录制。请先读 AGENTS.md，带我用真实例子理解实验，等我能讲清之后，再和我一起安排展示与演示。
+沿着这个思路，我们先用通信次数、端口、响应码等基础信息做判断，再加入 HTTP 请求和响应的结构，最后隐去 IP 地址、数字串等内容，让模型从剩下的文字中寻找线索。我们比较了七类模型，既看增加这些信息能帮上多大忙，也记录了处理每条告警需要的时间。
 
-> 我负责报告人工审校和口播稿。请先读 AGENTS.md，带我理解研究结论和容易说错的数字，再陪我逐节核对，保留我的修改决定。
+## 今天学到的规律，明天还能用吗？
 
-## 从哪张图讲起
+[课程要求](references/实验要求-网络威胁检测方法.docx)我们分别测试同一天和不同天的数据。做同日实验时，我们把相互关联的告警分在一起，避免模型在测试时碰到训练中几乎一模一样的记录。做跨日实验时，我们用前一天的数据训练，直接看它能否认出第二天的攻击。
 
-| 要解释的问题 | 报告中的证据 | 读图要点 |
-|---|---|---|
-| 为什么不能只看准确率？ | [图 1](report/figures/01-windows.png)、表 1 | 清洗后 57,932 条告警中有 990 条攻击。五月 10,011 条中仅 45 条攻击，全部判为非攻击也有 99.55% 准确率。 |
-| 分类器实际做了什么？ | [图 2](report/figures/02-classification.png)、§3.3–4.1 | 5 月 8 日训练、9 日测试的一个随机森林实例中，模型报出 22 条，12 条为攻击，另有 22 条攻击漏检。可用它演示查准率与召回率。 |
-| 哪些特征有用？换一天怎样？ | [图 3](report/figures/03-generalization.png)、[图 4](report/figures/04-models.png)、表 5–9 | 从基础通信特征到在 HTTP 结构与文本联合两层中选优，同日平均 F1 从 0.4784 提升到 0.6871，相邻日从 0.1831 提升到 0.3737。选型还要看输入处理和推理开销。 |
-| 跨采集期为何退化？ | [图 6](report/figures/06-importance.png)、[图 7](report/figures/07-shift.png)、[图 8](report/figures/08-source.png) | 四月训练、五月测试时联合选优的 F1 为 0.0226。来源构成、HTTP 字段可见性和告警模式都发生了变化。 |
-| 人工反馈的收益有多大？ | [图 9](report/figures/09-feedback.png)至[图 11](report/figures/11-budget.png)、表 11–12 | 五月首日额外查询 65 条，次日前 65 席平均命中从 2.00 增至 12.70。30 次运行净增的 321 次命中中，316 次集中在同一告警名称。两天共享 100 席时，五月总命中增加，四月反而减少。 |
+[实验结果](report/figures/03-generalization.png)显示，**加入 HTTP 结构和文本信息后，四个同日实验都得到了改善。** 只用基础信息时，模型平均能找回约一半的攻击，加上这些线索后能找回约八成。换到第二天，模型能找回的攻击比例降到约三成半。相比只用基础信息，仍有提升，但增益主要来自五月的实验。
 
-## 怎样协作
+七类模型中，随机森林和梯度提升树在同日和相邻日的实验中表现较好。不过，把正文中的词语转换成模型能用的数值也要花时间。如果更看重处理速度，可以保留 HTTP 结构信息，省去这一步。
 
-| 负责事项 | 交付位置 | 交接时点 |
-|---|---|---|
-| PPT 制作与录制 | `presentation/slides.pptx`，录制文件单独提交 | 先把页序、每页要回答的问题和引用图号交给撰稿人。试讲后核对实际时长并录制。 |
-| 报告人工审校与口播 | [报告正文](report/report.md)、`presentation/narration.md` | 逐节审读全文，按共同页序写口播，标出每页用时、指图位置和转场。改动结论表述时同步告知制作者。 |
-| 技术复核与最终合并 | [实验结果](experiments/results/)、[报告 PDF](report/report.pdf) | 核对数字和实验口径，确认封面、报告、PPT 和口播内容一致。 |
+把时间间隔进一步拉长，用四月的数据训练、五月的数据测试，识别效果明显下降。我们回看告警后发现，五月有更多告警来自很少记录请求正文的设备。模型在四月依赖的线索，到了五月有时根本拿不到。
 
-建议各自使用 `slides`、`editorial` 分支，通过 Pull Request 交叉核对。页序或图号改变时，在同一轮审阅中同步口播。录制前用同一提交试讲一遍。
+## 如果人手有限，应该先看哪几条？
 
-[项目大纲](references/project大纲.docx)要求报告至少 1,000 字，每组展示 **15 分钟，含 Demo**。提前录制时须先向助教展示实验过程或运行结果并验收。具体指标见[选题细则](references/实验要求-网络威胁检测方法.docx)与[首讲节选](references/课程评分与选题.pdf)。提交前在 [cover.tex](report/latex/cover.tex) 填妥封面占位信息。
+跨期实验让我们想到另一个问题。分析人员每天都会核实一部分告警。如果把今天刚确认的结果交给模型，能否让它把明天最值得看的告警排到前面？
 
-## 复核与编辑
+我们用已有的人工研判记录模拟这个过程。先挑出覆盖不同服务的告警，查看它们的研判结果。只有在这些反馈表明原来的模型可能漏掉重要攻击时，才调整次日的排序。我们也参考了前沿论文的做法，试了优先挑选异常样本等策略，看看哪种选法更有效。
 
-在仓库根目录运行。阅读和制作幻灯片可直接使用 PDF 和 [PNG](report/figures/)，无需安装实验环境。下列第一条命令仅用 Python 标准库。
+五月的实验中，调整后的队列前面确实出现了更多攻击。我们逐一核对后发现，多找出来的攻击几乎都属于同一类告警，而且这类告警连续两天都出现了。
+
+这笔收益还得算上第一天花掉的人力。假设两天一共只能查 100 条，是把名额全部留到第二天，还是第一天先查 65 条，第二天再查 35 条？[两次实验给出了不同的答案](report/figures/11-budget.png)。分两天查，五月找到的攻击更多，四月却更少。**提前复核是否划算，取决于今天发现的攻击模式明天还会不会出现，也取决于它占用了多少人力。**
+
+## 我们做到哪一步了？
+
+实验、结果分析和报告已经完成。第一次接手可以先看[研究流程图](report/figures/00-workflow.png)，再读[完整报告](report/report.pdf)。第 4、5 章解释分类结果，第 6 章讲人工复核实验。想了解我们怎样把论文里的方法用到课程数据上，可以直接看附录 B。
+
+接下来要把研究讲清楚，三个人这样分工。
+
+- **PPT 与录制**　从[科研配图](report/figures.pdf)中挑选能说明结论的图，先和撰稿人确定每页讲什么，再制作 `presentation/slides.pptx`，组织试讲和录制。
+- **报告审校与口播**　人工通读[报告原文](report/report.md)，逐节修改生硬、重复或含义不清的表达。按约定页序在 `presentation/narration.md` 撰写口播稿。
+- **技术复核与合并**　对照[实验结果](experiments/results/)核实有疑问的数字，合并修改，检查报告、PPT 和口播稿的结论是否一致。
+
+按[课程大纲](references/project大纲.docx)，每组展示共 **15 分钟，含 Demo**。如果提前录制 Demo，须先向助教展示实验过程或运行结果并通过验收。
+
+如果你想让 Agent 带你接手，在仓库根目录打开项目，告诉它你的分工即可。例如，负责展示的同学可以这样开场。
+
+> 我负责 PPT 与录制。请先读 [AGENTS.md](AGENTS.md)，带我看懂这个项目，再一起开始我的工作。
+
+<details>
+<summary>修改了报告，怎样核对结果并重新生成 PDF？</summary>
+
+阅读报告和使用[单张配图](report/figures/)无需安装环境。修改正文请编辑 `report/report.md`。以下命令均在仓库根目录运行。
 
 ```sh
 python3 experiments/reproduce.py check
 make -C report/latex
 ```
 
-第二条命令需要完整的 MacTeX 或 TeX Live、XeLaTeX、Python 3.10+ 和 PyMuPDF（已验证 1.25.4）。它从 Markdown 和实验结果重建报告、矢量图集和 PNG，并核对正文、图表、文献与链接。预览在 `report/latex/build/review/`。修改正文时保留标题层级、图表题注与空行格式，生成的 TeX 和 PDF 不直接编辑。
+只核对实验结果时，运行第一条即可，只需 Python 标准库。改过正文后，直接运行第二条，它会先核对结果，再生成报告、矢量图集和 PNG，并检查图文一致性。构建需要完整的 MacTeX 或 TeX Live（含 XeLaTeX）、Python 3.10+ 和 PyMuPDF（已验证 1.25.4）。页面预览位于 `report/latex/build/review/`。
+
+</details>
 
 <details>
-<summary>实验数据、代码和复算方式</summary>
+<summary>需要重新运行实验时，从哪里开始？</summary>
 
-[实验结果目录](experiments/results/)中的 period、scenario 和 chosen 分别给出按时间场景汇总、分场景汇总和各次划分的模型选择。baseline 和 extended 保存分类结果，selection 和 importance 对应特征筛选与重要性，queues 和 queue_runs 对应复核均值与逐次记录。原始表中的 F0、F1、F2 分别指基础通信、HTTP 结构、文本联合，upgrade 表示在后两层联合选优。小写 f1 列为分类指标。
-
-[实验入口](experiments/reproduce.py)将运行文件隔离在 `experiments/work/`，不会改写报告依据。获得课程数据授权后，可用 Python 3.13 在单独环境选择执行数据准备或训练。两者都从原始压缩包开始，各自需要一个尚未创建的工作目录。
+[实验代码](experiments/src/)和[汇总结果](experiments/results/)已公开。原始告警数据未随仓库发布。获授权的成员可将下方路径换成本地数据包路径，按需选择 `prepare` 或 `train`。两者都从原始数据开始，各自需要一个尚未创建的工作目录。
 
 ```sh
 python3.13 -m venv .venv
@@ -64,20 +77,8 @@ python experiments/reproduce.py prepare --data /path/to/data.zip --work experime
 python experiments/reproduce.py train --data /path/to/data.zip --work experiments/work/train
 ```
 
-prepare 进行清洗、分组划分与时间窗口构建。train 还运行分类、换源、排序和对照实验，耗时较长。新结果分别位于工作目录中的 classification/results、models、ranking/results 和 feedback/results。各模型耗时随机器变化。原始数据、逐条分数和中间缓存仅供获授权成员本地使用。
+`prepare` 清洗数据并划分训练和测试样本。`train` 还会运行分类、排序及对照实验。新结果留在指定工作目录，不会覆盖报告使用的汇总表。
 
-附录 B 的公开数据实验可独立进行。使用 [NAD-CD 作者仓库](https://github.com/ristov/nad-cd/tree/a2b83daf10b463d13d3ccc7cb095ef250a1ff122) 中的 drift-script.py 和实际数据文件 nad-cd.csv.bz2，放入 `experiments/work/public/private/`。复制 [public.py](experiments/src/feedback/public.py) 和 [audit_public.py](experiments/src/feedback/audit_public.py) 到 `experiments/work/public/`，在该目录创建 results，依次执行 `python public.py prepare`、`python public.py run`、`python audit_public.py`。表 B2 的两个环境分别使用 scikit-learn 1.6.1 和 1.9.1，各在独立目录中运行。常规核对可直接使用 check。
-
-</details>
-
-<details>
-<summary>报告引用的文献与实现入口</summary>
-
-沿用报告文献编号，完整题录在[参考文献](report/report.md#参考文献)。
-
-- [1] [HTTP 语义](https://www.rfc-editor.org/rfc/rfc9110) 与 [2] [随机森林](https://doi.org/10.1023/A:1010933404324) 对应网络特征与基础模型。
-- [3] 数值特征的分段线性编码与 [4] [TabM](https://github.com/yandex-research/tabm) 对应[数值编码和集成网络](experiments/src/models/tabmini.py)。
-- [5] [NAD-CD](https://doi.org/10.1016/j.jisa.2026.104663) 对应离群抽样与公开数据复现。
-- [6] [TypiClust](https://proceedings.mlr.press/v162/hacohen22a.html)、[7] [MaxHerding](https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/11051.pdf) 和 [8] [CyC-BM](https://www.usenix.org/system/files/usenixsecurity24-thirumuruganathan_1.pdf) 对应附录 C 的基线比较。
+附录 B 的公开数据实验可以单独运行。将 [NAD-CD 作者仓库](https://github.com/ristov/nad-cd/tree/a2b83daf10b463d13d3ccc7cb095ef250a1ff122)的 `drift-script.py` 和实际数据文件 `nad-cd.csv.bz2` 放入 `experiments/work/public/private/`，将 [public.py](experiments/src/feedback/public.py) 和 [audit_public.py](experiments/src/feedback/audit_public.py) 复制到 `experiments/work/public/`。在后一个目录中创建 `results/`，依次执行 `python public.py prepare`、`python public.py run` 和 `python audit_public.py`。复核表 B2 的两个版本时，分别在独立目录和环境中使用 scikit-learn 1.6.1 和 1.9.1。
 
 </details>
