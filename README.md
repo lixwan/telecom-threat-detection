@@ -1,84 +1,110 @@
 # 基于特征化网络流量和机器学习的电信网络威胁检测
 
-设备显示“攻击成功”，就一定发生了攻击吗？
+本仓库为浙江大学《计算机网络》课程期末项目仓库，选题为“基于特征化网络流量和机器学习的电信网络威胁检测”。
 
-在这次计算机网络课程项目的数据里，有 3,364 条告警被设备标为“攻击成功”。对照人工研判记录，我们发现这 3,364 条告警全部被判为非攻击。
+项目使用课程提供的电信网络告警数据，根据通信记录判断告警是否对应真实攻击。实验比较了不同流量特征和分类模型在同日、相邻日及跨采集期场景下的检测性能与计算开销，并研究了人工复核名额有限时的告警排序方法。
 
-正常的业务请求也可能触发检测规则。面对一条告警，分析人员还得回头看双方究竟传了什么、服务器怎样回应。**能不能让模型从这些通信记录里找出真正值得警惕的告警，减少分析人员花在误报上的时间？**
+[项目报告（PDF）](report/report.pdf) · [报告正文（Markdown）](report/report.md) · [科研配图](report/figures.pdf) · [实验结果](experiments/results/) · [课程要求](references/实验要求-网络威胁检测方法.docx)
 
-## 一条告警里，哪些信息有用？
+## 仓库结构
 
-课程提供的两批告警数据分别采集于四月和五月。清洗后，我们得到了 57,932 条有明确人工结论的告警，其中只有 990 条是攻击。即使把每条告警都判成非攻击，准确率也超过 98%，却会漏掉所有攻击。因此，我们尤其关心模型能找回多少攻击，以及它报出来的告警中有多少会让人白忙一场。
+```text
+telecom-threat-detection/
+├── README.md                  项目说明与复现方法
+├── AGENTS.md                  Agent 协作指南
+├── report/
+│   ├── report.md              报告正文、图表及参考文献的编辑源文件
+│   ├── report.pdf             完整报告
+│   ├── figures.pdf            科研配图合集（矢量格式）
+│   ├── figures/               研究流程图及图 1 至图 11 的 PNG 文件
+│   └── latex/                 LaTeX 模板、制图脚本与构建工具
+├── experiments/
+│   ├── src/                   数据处理、模型训练、评估与告警排序代码
+│   ├── results/               实验结果汇总表及文件校验清单
+│   ├── reproduce.py           结果校验、数据准备与实验复现入口
+│   └── requirements.txt       实验环境的 Python 依赖及版本
+├── references/
+│   ├── project大纲.docx                项目提交与课堂展示要求
+│   ├── 实验要求-网络威胁检测方法.docx  本选题的实验任务及评估要求
+│   └── 课程评分与选题.pdf              课程评分说明与选题列表
+└── presentation/              汇报幻灯片与口播稿工作目录
+```
 
-我们用人工结论告诉模型哪些告警是攻击。至于判断依据，我们去掉了设备给出的攻击结果、触发规则等字段，只留下通信本身的信息。以两条发往同一端口、长度相近的 HTTP 请求为例，单看端口和长度很难分辨它们。展开正文后，一条可能只有几行普通文本，另一条却包含大量转义字符。
+## 主要工作
 
-沿着这个思路，我们先用通信次数、端口、响应码等基础信息做判断，再加入 HTTP 请求和响应的结构，最后隐去 IP 地址、数字串等内容，让模型从剩下的文字中寻找线索。我们比较了七类模型，既看增加这些信息能帮上多大忙，也记录了处理每条告警需要的时间。
+- **数据处理与特征工程**　清洗后保留 57,932 条有明确人工研判结论的告警，其中 990 条为攻击。以人工研判结论为标签，依次提取基础通信统计、HTTP 结构和掩码文本特征。
+- **分类与评估**　按关联告警分组划分数据，降低训练集与测试集之间的信息泄漏风险。在七个测试场景下比较七类模型的分类性能、误报率和计算开销。
+- **告警排序**　利用已有研判记录模拟人工反馈，评估首日复核结果对次日告警排序的影响，并比较不同复核名额分配方案的攻击检出量。
 
-## 今天学到的规律，明天还能用吗？
+## 实验结果
 
-[课程要求](references/实验要求-网络威胁检测方法.docx)我们分别测试同一天和不同天的数据。做同日实验时，我们把相互关联的告警分在一起，避免模型在测试时碰到训练中几乎一模一样的记录。做跨日实验时，我们用前一天的数据训练，直接看它能否认出第二天的攻击。
+下表列出两种方案的[测试集平均 F1 分数](experiments/results/period.csv)。基础方案仅使用基础通信特征。联合方案根据验证集表现，从 HTTP 结构和文本联合两组候选模型中择优。两种方案均要求所选阈值在验证集上的误报率不超过 1%。
 
-[实验结果](report/figures/03-generalization.png)显示，**加入 HTTP 结构和文本信息后，四个同日实验都得到了改善。** 只用基础信息时，模型平均能找回约一半的攻击，加上这些线索后能找回约八成。换到第二天，模型能找回的攻击比例降到约三成半。相比只用基础信息，仍有提升，但增益主要来自五月的实验。
+| 测试场景 | 基础方案 | 联合方案 |
+| --- | ---: | ---: |
+| 同日 | 0.4784 | 0.6871 |
+| 相邻日 | 0.1831 | 0.3737 |
+| 跨采集期（四月训练、五月测试） | 0.0059 | 0.0226 |
 
-七类模型中，随机森林和梯度提升树在同日和相邻日的实验中表现较好。不过，把正文中的词语转换成模型能用的数值也要花时间。如果更看重处理速度，可以保留 HTTP 结构信息，省去这一步。
+联合方案在四个同日场景下均有提升，相邻日的增益主要来自五月。跨采集期测试中，两种方案的 F1 分数均较低。各场景的分类指标见[分场景结果表](experiments/results/scenario.csv)，性能差异及局限性分析见报告第 5 章。
 
-把时间间隔进一步拉长，用四月的数据训练、五月的数据测试，识别效果明显下降。我们回看告警后发现，五月有更多告警来自很少记录请求正文的设备。模型在四月依赖的线索，到了五月有时根本拿不到。
+在两日合计复核 100 条告警的条件下，与全部名额用于次日相比，首日复核 65 条、次日复核 35 条的方案在五月检出了更多攻击，在四月则检出更少。具体结果见[报告图 11](report/figures/11-budget.png)。
 
-## 如果人手有限，应该先看哪几条？
+## 项目进度与分工
 
-跨期实验让我们想到另一个问题。分析人员每天都会核实一部分告警。如果把今天刚确认的结果交给模型，能否让它把明天最值得看的告警排到前面？
+实验、结果分析及报告撰写已完成。后续工作安排如下。
 
-我们用已有的人工研判记录模拟这个过程。先挑出覆盖不同服务的告警，查看它们的研判结果。只有在这些反馈表明原来的模型可能漏掉重要攻击时，才调整次日的排序。我们也参考了前沿论文的做法，试了优先挑选异常样本等策略，看看哪种选法更有效。
+| 分工 | 工作内容 | 主要文件 |
+| --- | --- | --- |
+| PPT 制作与录制 | 设计展示内容、制作幻灯片、准备 Demo 并录制 | `presentation/slides.pptx` |
+| 报告审校与口播稿 | 全文人工审校、修改报告、按幻灯片页序撰写口播稿 | `report/report.md`、`presentation/narration.md` |
+| 技术复核与合并 | 核对实验数据、合并修改、检查各项材料的一致性 | `experiments/results/`、`report/report.pdf` |
 
-五月的实验中，调整后的队列前面确实出现了更多攻击。我们逐一核对后发现，多找出来的攻击几乎都属于同一类告警，而且这类告警连续两天都出现了。
+根据[课程大纲](references/project大纲.docx)，每组课堂展示共 15 分钟，含 Demo。采用预录 Demo 时，须提前向助教展示实验过程或运行结果并通过验收。
 
-这笔收益还得算上第一天花掉的人力。假设两天一共只能查 100 条，是把名额全部留到第二天，还是第一天先查 65 条，第二天再查 35 条？[两次实验给出了不同的答案](report/figures/11-budget.png)。分两天查，五月找到的攻击更多，四月却更少。**提前复核是否划算，取决于今天发现的攻击模式明天还会不会出现，也取决于它占用了多少人力。**
+## 环境配置与实验复现
 
-## 我们做到哪一步了？
+以下命令默认在仓库根目录执行。阅读报告和使用配图无需配置实验环境。
 
-实验、结果分析和报告已经完成。第一次接手可以先看[研究流程图](report/figures/00-workflow.png)，再读[完整报告](report/report.pdf)。第 4、5 章解释分类结果，第 6 章讲人工复核实验。想了解我们怎样把论文里的方法用到课程数据上，可以直接看附录 B。
+### 结果校验
 
-接下来要把研究讲清楚，三个人这样分工。
-
-- **PPT 与录制**　从[科研配图](report/figures.pdf)中挑选能说明结论的图，先和撰稿人确定每页讲什么，再制作 `presentation/slides.pptx`，组织试讲和录制。
-- **报告审校与口播**　人工通读[报告原文](report/report.md)，逐节修改生硬、重复或含义不清的表达。按约定页序在 `presentation/narration.md` 撰写口播稿。
-- **技术复核与合并**　对照[实验结果](experiments/results/)核实有疑问的数字，合并修改，检查报告、PPT 和口播稿的结论是否一致。
-
-按[课程大纲](references/project大纲.docx)，每组展示共 **15 分钟，含 Demo**。如果提前录制 Demo，须先向助教展示实验过程或运行结果并通过验收。
-
-如果你想让 Agent 带你接手，在仓库根目录打开项目，告诉它你的分工即可。例如，负责展示的同学可以这样开场。
-
-> 我负责 PPT 与录制。请先读 [AGENTS.md](AGENTS.md)，带我看懂这个项目，再一起开始我的工作。
-
-<details>
-<summary>修改了报告，怎样核对结果并重新生成 PDF？</summary>
-
-阅读报告和使用[单张配图](report/figures/)无需安装环境。修改正文请编辑 `report/report.md`。以下命令均在仓库根目录运行。
+使用 Python 标准库即可校验已有结果文件、分类指标与排序统计，无需原始数据。
 
 ```sh
 python3 experiments/reproduce.py check
-make -C report/latex
 ```
 
-只核对实验结果时，运行第一条即可，只需 Python 标准库。改过正文后，直接运行第二条，它会先核对结果，再生成报告、矢量图集和 PNG，并检查图文一致性。构建需要完整的 MacTeX 或 TeX Live（含 XeLaTeX）、Python 3.10+ 和 PyMuPDF（已验证 1.25.4）。页面预览位于 `report/latex/build/review/`。
+### 课程数据实验
 
-</details>
-
-<details>
-<summary>需要重新运行实验时，从哪里开始？</summary>
-
-[实验代码](experiments/src/)和[汇总结果](experiments/results/)已公开。原始告警数据未随仓库发布。获授权的成员可将下方路径换成本地数据包路径，按需选择 `prepare` 或 `train`。两者都从原始数据开始，各自需要一个尚未创建的工作目录。
+仓库未包含原始告警数据。持有授权数据的成员可使用 Python 3.13 创建实验环境，并将下列命令中的 `/path/to/data.zip` 替换为本地数据包路径。
 
 ```sh
 python3.13 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r experiments/requirements.txt
-python experiments/reproduce.py prepare --data /path/to/data.zip --work experiments/work/prepare
 python experiments/reproduce.py train --data /path/to/data.zip --work experiments/work/train
 ```
 
-`prepare` 清洗数据并划分训练和测试样本。`train` 还会运行分类、排序及对照实验。新结果留在指定工作目录，不会覆盖报告使用的汇总表。
+`train` 包含数据准备、分类、排序及对照实验。仅需清洗数据和生成划分时，将 `train` 子命令改为 `prepare`。每次运行须为 `--work` 指定尚未创建的目录，输出与仓库中的汇总表分开保存。
 
-附录 B 的公开数据实验可以单独运行。将 [NAD-CD 作者仓库](https://github.com/ristov/nad-cd/tree/a2b83daf10b463d13d3ccc7cb095ef250a1ff122)的 `drift-script.py` 和实际数据文件 `nad-cd.csv.bz2` 放入 `experiments/work/public/private/`，将 [public.py](experiments/src/feedback/public.py) 和 [audit_public.py](experiments/src/feedback/audit_public.py) 复制到 `experiments/work/public/`。在后一个目录中创建 `results/`，依次执行 `python public.py prepare`、`python public.py run` 和 `python audit_public.py`。复核表 B2 的两个版本时，分别在独立目录和环境中使用 scikit-learn 1.6.1 和 1.9.1。
+<details>
+<summary>附录 B 的公开数据实验</summary>
+
+1. 在 `experiments/work/public/` 下创建 `private/` 和 `results/` 两个子目录。
+2. 将 [NAD-CD](https://github.com/ristov/nad-cd/tree/a2b83daf10b463d13d3ccc7cb095ef250a1ff122) 的 `drift-script.py` 和数据文件 `nad-cd.csv.bz2` 放入 `private/`。
+3. 将 [public.py](experiments/src/feedback/public.py) 和 [audit_public.py](experiments/src/feedback/audit_public.py) 复制到 `experiments/work/public/`，在该目录下依次运行 `python public.py prepare`、`python public.py run` 和 `python audit_public.py`。
+
+复核表 B2 的两组结果时，分别使用独立工作目录和安装了 scikit-learn 1.6.1、1.9.1 的环境。
 
 </details>
+
+## 报告编译
+
+构建依赖包括 TeX Live 或 MacTeX（含 XeLaTeX）、Python 3.10 及以上版本和 PyMuPDF。修改 [report/report.md](report/report.md) 后执行以下命令。
+
+```sh
+python3 -m pip install PyMuPDF==1.25.4
+make -C report/latex
+```
+
+构建脚本校验实验结果，生成报告 PDF、矢量图集和单张 PNG，并检查图文一致性。页面预览保存在 `report/latex/build/review/`。
